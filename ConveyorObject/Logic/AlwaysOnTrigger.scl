@@ -12,8 +12,8 @@ VERSION : 0.1
    END_VAR
 
    VAR 
-      // Инициализация выполнена?
-      initDone { ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'} : Bool;
+      // Команда запуска
+      runCmd { ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'} : Bool;
       // Счётчик коробок на приёмном конвейере 
       count { ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'} : Int;
       // Детектор переднего фронта Start (коробка прибыла на P0)
@@ -22,17 +22,7 @@ VERSION : 0.1
       F_TRIG_0 {InstructionName := 'F_TRIG'; LibVersion := '1.0'; ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'} : F_TRIG;
    END_VAR
 
-   VAR_TEMP 
-      runCmd : Bool;
-   END_VAR
-
-
 BEGIN
-    // Инициализация при первом скане
-    IF NOT #initDone THEN
-      #count := 0;
-      #initDone := TRUE;
-    END_IF;
 
     // Start: передний фронт ItemReady (коробка поступила на подачу Entry/P0)
     #R_TRIG_0(CLK:=#Start);
@@ -42,10 +32,11 @@ BEGIN
 
     // Stop: задний фронт AtEntry (коробка покинула P1 — уехала на буфер)
     #F_TRIG_0(CLK:=#Stop);
-    IF #F_TRIG_0.Q AND (#count > 0) THEN
+    IF #F_TRIG_0.Q THEN
       #count := #count - 1;
     END_IF;
 
+    // Итоговый сигнал на работу двигателя конвейера
     #runCmd := (#count > 0) AND #Allow;
     #CommandRotate := #runCmd;
 
